@@ -1,0 +1,144 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { readFileSync } from 'fs';
+import { fileURLToPath } from 'url';
+import path from 'path';
+import { getDescription } from '../../lib/descriptions';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+export async function getStaticPaths() {
+  const indexPath = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    '../../../public/plugins/index.json'
+  );
+  const indexData = JSON.parse(readFileSync(indexPath, 'utf-8'));
+  const plugins: any[] = indexData.plugins;
+
+  return plugins.map((plugin) => {
+    let manifest: any = {
+      extensions: [],
+      permissions: [],
+    };
+    try {
+      const manifestPath = path.resolve(
+        path.dirname(fileURLToPath(import.meta.url)),
+        `../../../public/plugins/${plugin.id}/kuml-plugin.json`
+      );
+      manifest = JSON.parse(readFileSync(manifestPath, 'utf-8'));
+    } catch {
+      // fall back to minimal object
+      manifest = {
+        id: plugin.id,
+        name: plugin.name,
+        version: plugin.version,
+        extensions: [],
+        permissions: [],
+      };
+    }
+
+    return {
+      params: { id: plugin.id },
+      props: { plugin, manifest },
+    };
+  });
+}
+
+const { plugin, manifest } = Astro.props as { plugin: any; manifest: any };
+const description = getDescription(plugin.id);
+const extensions: any[] = manifest.extensions ?? [];
+const permissions: string[] = manifest.permissions ?? [];
+---
+
+<Layout title={`${plugin.name} — kUML Plugin Registry`} description={description}>
+  <div class="plugin-detail">
+    <a href="/" class="back-link">← Back to registry</a>
+
+    <div class="detail-header">
+      <h1 class="detail-title">{plugin.name}</h1>
+      <span class={`badge badge-${plugin.category}`}>{plugin.category}</span>
+    </div>
+
+    <p class="plugin-card__id">{plugin.id}</p>
+
+    <div class="detail-meta">
+      <div class="detail-meta__row">
+        <span class="detail-meta__label">Version</span>
+        <span class="detail-meta__value">{plugin.version}</span>
+      </div>
+      <div class="detail-meta__row">
+        <span class="detail-meta__label">kUML Range</span>
+        <span class="detail-meta__value">{plugin.kumlVersionRange}</span>
+      </div>
+      <div class="detail-meta__row">
+        <span class="detail-meta__label">Maintainer</span>
+        <span class="detail-meta__value">{plugin.maintainer}</span>
+      </div>
+      <div class="detail-meta__row">
+        <span class="detail-meta__label">License</span>
+        <span class="detail-meta__value">{plugin.licenseSpdx}</span>
+      </div>
+    </div>
+
+    <p class="detail-description">{description}</p>
+
+    <div class="plugin-card__install">
+      <span class="prompt">$</span>
+      <span>kuml plugin install {plugin.id}</span>
+    </div>
+
+    {extensions.length > 0 && (
+      <section class="detail-section">
+        <h2 class="detail-section__title">Extensions</h2>
+        <table class="extensions-table">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Implementation</th>
+              <th>Id</th>
+            </tr>
+          </thead>
+          <tbody>
+            {extensions.map((ext: any) => (
+              <tr>
+                <td>{ext.category}</td>
+                <td class="mono">{ext.implementation}</td>
+                <td class="mono">{ext.id}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    )}
+
+    <section class="detail-section">
+      <h2 class="detail-section__title">Permissions</h2>
+      {permissions.length > 0 ? (
+        <ul class="detail-permissions">
+          {permissions.map((perm: string) => (
+            <li>{perm}</li>
+          ))}
+        </ul>
+      ) : (
+        <p class="detail-muted">No special permissions required.</p>
+      )}
+    </section>
+
+    <section class="detail-section detail-links">
+      <h2 class="detail-section__title">Links</h2>
+      <ul class="detail-links__list">
+        {plugin.homepage && (plugin.homepage.startsWith('https://') || plugin.homepage.startsWith('http://')) && (
+          <li>
+            <a href={plugin.homepage} target="_blank" rel="noopener">Homepage</a>
+          </li>
+        )}
+        <li>
+          <a href={`/${plugin.manifest}`} target="_blank" rel="noopener">View Manifest (JSON)</a>
+        </li>
+        <li>
+          <a href={`/${plugin.downloads}`} target="_blank" rel="noopener">Download / Releases</a>
+        </li>
+      </ul>
+    </section>
+  </div>
+</Layout>

@@ -257,3 +257,236 @@ code, pre, .mono {
   padding: 3rem 0;
   display: none;
 }
+
+/* Plugin Detail Page */
+.plugin-detail {
+  max-width: 780px;
+  padding-bottom: 4rem;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 2rem;
+  color: var(--fg-muted);
+  font-size: 0.85rem;
+}
+
+.back-link:hover {
+  color: var(--accent);
+}
+
+.detail-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.detail-title {
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: var(--fg-strong);
+  letter-spacing: -0.02em;
+}
+
+.detail-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.5rem 2rem;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  margin: 1.25rem 0;
+}
+
+.detail-meta__row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.detail-meta__label {
+  font-size: 0.72rem;
+  color: var(--fg-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.detail-meta__value {
+  font-size: 0.9rem;
+  color: var(--fg-strong);
+}
+
+.detail-description {
+  font-size: 0.95rem;
+  color: var(--fg);
+  margin-bottom: 1.5rem;
+  line-height: 1.7;
+}
+
+.detail-section {
+  margin-top: 2rem;
+}
+
+.detail-section__title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--fg-strong);
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.extensions-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.extensions-table th,
+.extensions-table td {
+  text-align: left;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--border);
+}
+
+.extensions-table th {
+  background: var(--bg-elev);
+  color: var(--fg-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+}
+
+.extensions-table tbody tr:hover td {
+  background: #ffffff05;
+}
+
+.detail-permissions {
+  padding-left: 1.5rem;
+  font-size: 0.9rem;
+  color: var(--fg);
+  line-height: 1.9;
+}
+
+.detail-muted {
+  font-size: 0.9rem;
+  color: var(--fg-muted);
+}
+
+.detail-links__list {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 0;
+}
+
+.detail-links__list a {
+  font-size: 0.9rem;
+}
+
+/* Submit Form */
+.submit-form {
+  max-width: 640px;
+  margin-bottom: 3rem;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 1.25rem;
+}
+
+.form-field label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.form-required {
+  color: #fb7185;
+}
+
+.form-field input,
+.form-field select,
+.form-field textarea {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.6rem 0.8rem;
+  color: var(--fg);
+  font-size: 0.9rem;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.form-field input:focus,
+.form-field select:focus,
+.form-field textarea:focus {
+  border-color: var(--accent);
+}
+
+.form-field input::placeholder,
+.form-field textarea::placeholder {
+  color: var(--fg-muted);
+}
+
+.form-field select option {
+  background: var(--bg-elev);
+  color: var(--fg);
+}
+
+.form-error {
+  font-size: 0.78rem;
+  color: #fb7185;
+  min-height: 1em;
+}
+
+.form-hint {
+  font-size: 0.78rem;
+  color: var(--fg-muted);
+}
+
+.form-char-count {
+  text-align: right;
+}
+
+.submit-btn {
+  background: var(--accent);
+  color: #000;
+  border: none;
+  border-radius: var(--radius);
+  padding: 0.7rem 1.5rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.submit-btn:hover {
+  opacity: 0.85;
+}
+
+.form-confirmation {
+  max-width: 640px;
+  background: var(--bg-elev);
+  border: 1px solid #10b98140;
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  color: var(--fg);
+  font-size: 0.95rem;
+  line-height: 1.7;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.form-confirmation[hidden] {
+  display: none;
+}

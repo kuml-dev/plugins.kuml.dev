@@ -1,0 +1,285 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout
+  title="Submit a Plugin — kUML Plugin Registry"
+  description="Submit your kUML plugin to the official registry."
+>
+  <section class="hero">
+    <h1 class="hero__title">Submit a Plugin</h1>
+    <p class="hero__subtitle">
+      Fill in the details below. We'll open a GitHub issue pre-filled with your submission — review it and click "Submit new issue" to complete your registration.
+    </p>
+  </section>
+
+  <form id="submit-form" class="submit-form" novalidate>
+    <div class="form-field">
+      <label for="pluginId">Plugin ID <span class="form-required">*</span></label>
+      <input
+        type="text"
+        id="pluginId"
+        name="pluginId"
+        placeholder="com.example.plugin.myplugin"
+        autocomplete="off"
+      />
+      <span class="form-error" id="error-pluginId"></span>
+      <span class="form-hint">Reverse-domain format, lowercase letters, digits, dots and hyphens.</span>
+    </div>
+
+    <div class="form-field">
+      <label for="name">Display Name <span class="form-required">*</span></label>
+      <input type="text" id="name" name="name" placeholder="My Awesome Plugin" />
+      <span class="form-error" id="error-name"></span>
+    </div>
+
+    <div class="form-field">
+      <label for="category">Category <span class="form-required">*</span></label>
+      <select id="category" name="category">
+        <option value="">— select —</option>
+        <option value="theme">Theme</option>
+        <option value="renderer">Renderer</option>
+        <option value="layout">Layout</option>
+        <option value="codegen">Codegen</option>
+        <option value="reverse">Reverse</option>
+      </select>
+      <span class="form-error" id="error-category"></span>
+    </div>
+
+    <div class="form-field">
+      <label for="version">Version <span class="form-required">*</span></label>
+      <input type="text" id="version" name="version" placeholder="1.0.0" />
+      <span class="form-error" id="error-version"></span>
+      <span class="form-hint">Semantic version, e.g. 1.0.0 or 1.2.3-beta.1</span>
+    </div>
+
+    <div class="form-field">
+      <label for="kumlVersionRange">kUML Version Range <span class="form-required">*</span></label>
+      <input type="text" id="kumlVersionRange" name="kumlVersionRange" placeholder=">=0.21.0" />
+      <span class="form-error" id="error-kumlVersionRange"></span>
+    </div>
+
+    <div class="form-field">
+      <label for="repoUrl">Repository URL <span class="form-required">*</span></label>
+      <input type="url" id="repoUrl" name="repoUrl" placeholder="https://github.com/you/your-plugin" />
+      <span class="form-error" id="error-repoUrl"></span>
+    </div>
+
+    <div class="form-field">
+      <label for="homepage">Homepage URL</label>
+      <input type="url" id="homepage" name="homepage" placeholder="https://myplugin.example.com" />
+      <span class="form-error" id="error-homepage"></span>
+    </div>
+
+    <div class="form-field">
+      <label for="license">License <span class="form-required">*</span></label>
+      <select id="license" name="license">
+        <option value="">— select —</option>
+        <option value="Apache-2.0">Apache-2.0</option>
+        <option value="MIT">MIT</option>
+        <option value="GPL-3.0">GPL-3.0</option>
+        <option value="LGPL-2.1">LGPL-2.1</option>
+        <option value="other">Other</option>
+      </select>
+      <span class="form-error" id="error-license"></span>
+    </div>
+
+    <div class="form-field">
+      <label for="maintainer">Maintainer <span class="form-required">*</span></label>
+      <input type="text" id="maintainer" name="maintainer" placeholder="Your Name or GitHub username" />
+      <span class="form-error" id="error-maintainer"></span>
+    </div>
+
+    <div class="form-field">
+      <label for="description">Description <span class="form-required">*</span></label>
+      <textarea
+        id="description"
+        name="description"
+        maxlength="300"
+        rows="4"
+        placeholder="Describe what your plugin does (max 300 characters)."
+      ></textarea>
+      <span class="form-error" id="error-description"></span>
+      <span class="form-hint form-char-count" id="char-count">0 / 300</span>
+    </div>
+
+    <button type="submit" class="submit-btn">Open GitHub Issue →</button>
+  </form>
+
+  <div id="submit-confirmation" class="form-confirmation" hidden>
+    <p>
+      A GitHub issue has been opened in a new tab — please review it and click <strong>Submit new issue</strong> to complete your registration.
+    </p>
+    <p id="submit-confirmation-fallback"></p>
+  </div>
+</Layout>
+
+<script>
+  const OWNER_REPO = 'kuml-dev/kUML';
+
+  const form = document.getElementById('submit-form') as HTMLFormElement;
+  const confirmation = document.getElementById('submit-confirmation') as HTMLElement;
+  const fallbackP = document.getElementById('submit-confirmation-fallback') as HTMLElement;
+  const charCount = document.getElementById('char-count') as HTMLElement;
+  const descTextarea = document.getElementById('description') as HTMLTextAreaElement;
+
+  descTextarea.addEventListener('input', () => {
+    charCount.textContent = `${descTextarea.value.length} / 300`;
+  });
+
+  function showError(id: string, msg: string) {
+    const el = document.getElementById(`error-${id}`);
+    if (el) el.textContent = msg;
+  }
+
+  function clearErrors() {
+    document.querySelectorAll<HTMLElement>('.form-error').forEach((el) => {
+      el.textContent = '';
+    });
+  }
+
+  function validate(fields: Record<string, string>): boolean {
+    let ok = true;
+
+    const pluginIdRe = /^[a-z][a-z0-9.-]*$/;
+    if (!fields.pluginId) {
+      showError('pluginId', 'Plugin ID is required.');
+      ok = false;
+    } else if (!pluginIdRe.test(fields.pluginId)) {
+      showError('pluginId', 'Must start with a lowercase letter and contain only lowercase letters, digits, dots, or hyphens.');
+      ok = false;
+    }
+
+    if (!fields.name.trim()) {
+      showError('name', 'Display name is required.');
+      ok = false;
+    }
+
+    if (!fields.category) {
+      showError('category', 'Please select a category.');
+      ok = false;
+    }
+
+    const semverRe = /^\d+\.\d+\.\d+(?:[-+].+)?$/;
+    if (!fields.version) {
+      showError('version', 'Version is required.');
+      ok = false;
+    } else if (!semverRe.test(fields.version)) {
+      showError('version', 'Must be a valid semantic version, e.g. 1.0.0');
+      ok = false;
+    }
+
+    if (!fields.kumlVersionRange.trim()) {
+      showError('kumlVersionRange', 'kUML version range is required, e.g. >=0.21.0');
+      ok = false;
+    }
+
+    if (!fields.repoUrl) {
+      showError('repoUrl', 'Repository URL is required.');
+      ok = false;
+    } else {
+      try {
+        new URL(fields.repoUrl);
+      } catch {
+        showError('repoUrl', 'Must be a valid URL.');
+        ok = false;
+      }
+    }
+
+    if (fields.homepage) {
+      try {
+        new URL(fields.homepage);
+      } catch {
+        showError('homepage', 'Must be a valid URL.');
+        ok = false;
+      }
+    }
+
+    if (!fields.license) {
+      showError('license', 'Please select a license.');
+      ok = false;
+    }
+
+    if (!fields.maintainer.trim()) {
+      showError('maintainer', 'Maintainer is required.');
+      ok = false;
+    }
+
+    if (!fields.description.trim()) {
+      showError('description', 'Description is required.');
+      ok = false;
+    } else if (fields.description.length > 300) {
+      showError('description', 'Description must be 300 characters or fewer.');
+      ok = false;
+    }
+
+    return ok;
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    clearErrors();
+
+    const data = new FormData(form);
+    const fields: Record<string, string> = {
+      pluginId: (data.get('pluginId') as string ?? '').trim(),
+      name: (data.get('name') as string ?? '').trim(),
+      category: (data.get('category') as string ?? '').trim(),
+      version: (data.get('version') as string ?? '').trim(),
+      kumlVersionRange: (data.get('kumlVersionRange') as string ?? '').trim(),
+      repoUrl: (data.get('repoUrl') as string ?? '').trim(),
+      homepage: (data.get('homepage') as string ?? '').trim(),
+      license: (data.get('license') as string ?? '').trim(),
+      maintainer: (data.get('maintainer') as string ?? '').trim(),
+      description: (data.get('description') as string ?? '').trim(),
+    };
+
+    if (!validate(fields)) return;
+
+    const body = [
+      `## Plugin Submission`,
+      ``,
+      `- **Plugin ID:** \`${fields.pluginId}\``,
+      `- **Name:** ${fields.name}`,
+      `- **Category:** ${fields.category}`,
+      `- **Version:** ${fields.version}`,
+      `- **kUML Version Range:** ${fields.kumlVersionRange}`,
+      `- **Repository:** ${fields.repoUrl}`,
+      fields.homepage ? `- **Homepage:** ${fields.homepage}` : null,
+      `- **License:** ${fields.license}`,
+      `- **Maintainer:** ${fields.maintainer}`,
+      ``,
+      `### Description`,
+      ``,
+      fields.description,
+      ``,
+      `## Reviewer Checklist`,
+      ``,
+      `- [ ] Manifest schema valid`,
+      `- [ ] Permissions reviewed`,
+      `- [ ] Signature / public key provided`,
+      `- [ ] CI smoke render passes`,
+    ]
+      .filter((line) => line !== null)
+      .join('\n');
+
+    const title = `Plugin Submission: ${fields.name}`;
+    const issueUrl =
+      `https://github.com/${OWNER_REPO}/issues/new` +
+      `?title=${encodeURIComponent(title)}` +
+      `&body=${encodeURIComponent(body)}` +
+      `&labels=${encodeURIComponent('plugin-submission')}`;
+
+    window.open(issueUrl, '_blank', 'noopener');
+
+    form.hidden = true;
+    confirmation.hidden = false;
+
+    const fallbackLink = document.createElement('a');
+    fallbackLink.href = issueUrl;
+    fallbackLink.target = '_blank';
+    fallbackLink.rel = 'noopener';
+    fallbackLink.textContent = 'If nothing opened, click here to open the GitHub issue manually.';
+    fallbackP.appendChild(fallbackLink);
+  });
+</script>

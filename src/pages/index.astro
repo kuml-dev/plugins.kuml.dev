@@ -1,8 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
-
-const registryUrl = '/plugins/index.json';
-const registry = await fetch(new URL(registryUrl, Astro.site || 'http://localhost:4321')).catch(() => null);
+import { getDescription } from '../lib/descriptions';
 
 // Load registry from local file during build
 import { readFileSync } from 'fs';
@@ -13,18 +11,6 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const indexPath = path.resolve(__dirname, '../../public/plugins/index.json');
 const indexData = JSON.parse(readFileSync(indexPath, 'utf-8'));
 const plugins = indexData.plugins;
-
-// Load descriptions from individual manifests
-function getDescription(pluginId: string): string {
-  const descriptions: Record<string, string> = {
-    'dev.kuml.plugin.theme.pdv': 'Apply the official Partei der Vernunft branding to all kUML diagram outputs — colors, fonts, and styles aligned with PdV visual identity guidelines.',
-    'dev.kuml.plugin.renderer.pdf': 'Render kUML diagrams directly to PDF. Produces print-ready vector output suitable for documentation and formal reports.',
-    'dev.kuml.plugin.layout.elk': 'Use the Eclipse Layout Kernel (ELK) as the layout engine for kUML diagrams — advanced automatic graph layout algorithms.',
-    'dev.kuml.plugin.codegen.typescript': 'Generate TypeScript type definitions and interfaces from kUML class and component diagrams.',
-    'dev.kuml.plugin.reverse.typescript': 'Reverse-engineer TypeScript source files into kUML models — import existing codebases as diagrams.',
-  };
-  return descriptions[pluginId] ?? 'A kUML extension plugin.';
-}
 ---
 
 <Layout
@@ -59,7 +45,7 @@ function getDescription(pluginId: string): string {
     {plugins.map((plugin: any) => (
       <article class="plugin-card" data-id={plugin.id} data-category={plugin.category} data-name={plugin.name}>
         <div class="plugin-card__header">
-          <span class="plugin-card__name">{plugin.name}</span>
+          <a href={`/plugins/${plugin.id}/`} class="plugin-card__name">{plugin.name}</a>
           <span class={`badge badge-${plugin.category}`}>{plugin.category}</span>
         </div>
         <p class="plugin-card__id">{plugin.id}</p>
