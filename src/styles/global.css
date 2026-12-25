@@ -85,7 +85,6 @@ code, pre, .mono {
   font-size: 1.1rem;
   font-weight: 700;
   color: var(--fg-strong);
-  flex: 1;
 }
 
 .plugin-card__id {
@@ -489,4 +488,38 @@ code, pre, .mono {
 
 .form-confirmation[hidden] {
   display: none;
+}
+
+/* Skip link: off-screen until focused */
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  z-index: 100;
+  padding: 0.6rem 1rem;
+  background: var(--fg-strong);
+  color: #000;
+  font-weight: 600;
+  border-radius: var(--radius);
+}
+
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+main:focus {
+  outline: none;
+}
+
+/* Card title is a heading for document structure; the link carries the look */
+.plugin-card__heading {
+  font: inherit;
+  margin: 0;
+  flex: 1;
+}
+
+.not-found__links {
+  display: flex;
+  gap: 1.5rem;
+  margin-top: 1.5rem;
 }

@@ -2,15 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import { getDescription } from '../lib/descriptions';
 
-// Load registry from local file during build
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
-import path from 'path';
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const indexPath = path.resolve(__dirname, '../../public/plugins/index.json');
-const indexData = JSON.parse(readFileSync(indexPath, 'utf-8'));
-const plugins = indexData.plugins;
+import { plugins } from '../lib/registry';
 ---
 
 <Layout
@@ -32,20 +24,22 @@ const plugins = indexData.plugins;
     aria-label="Search plugins"
   />
 
-  <div class="filter-chips" id="filter-chips">
-    <button class="chip active" data-category="all">All</button>
-    <button class="chip" data-category="theme">Theme</button>
-    <button class="chip" data-category="renderer">Renderer</button>
-    <button class="chip" data-category="layout">Layout</button>
-    <button class="chip" data-category="codegen">Codegen</button>
-    <button class="chip" data-category="reverse">Reverse</button>
+  <div class="filter-chips" id="filter-chips" role="group" aria-label="Filter by category">
+    <button type="button" class="chip active" data-category="all" aria-pressed="true">All</button>
+    <button type="button" class="chip" aria-pressed="false" data-category="theme">Theme</button>
+    <button type="button" class="chip" aria-pressed="false" data-category="renderer">Renderer</button>
+    <button type="button" class="chip" aria-pressed="false" data-category="layout">Layout</button>
+    <button type="button" class="chip" aria-pressed="false" data-category="codegen">Codegen</button>
+    <button type="button" class="chip" aria-pressed="false" data-category="reverse">Reverse</button>
   </div>
 
   <div class="plugin-grid" id="plugin-grid">
     {plugins.map((plugin: any) => (
       <article class="plugin-card" data-id={plugin.id} data-category={plugin.category} data-name={plugin.name}>
         <div class="plugin-card__header">
-          <a href={`/plugins/${plugin.id}/`} class="plugin-card__name">{plugin.name}</a>
+          <h2 class="plugin-card__heading">
+            <a href={`/plugins/${plugin.id}/`} class="plugin-card__name">{plugin.name}</a>
+          </h2>
           <span class={`badge badge-${plugin.category}`}>{plugin.category}</span>
         </div>
         <p class="plugin-card__id">{plugin.id}</p>
@@ -70,7 +64,7 @@ const plugins = indexData.plugins;
     ))}
   </div>
 
-  <p class="no-results" id="no-results">No plugins match your search.</p>
+  <p class="no-results" id="no-results" role="status">No plugins match your search.</p>
 </Layout>
 
 <script>
@@ -126,8 +120,12 @@ const plugins = indexData.plugins;
 
   filterChips.forEach((chip) => {
     chip.addEventListener('click', () => {
-      filterChips.forEach((c) => c.classList.remove('active'));
+      filterChips.forEach((c) => {
+        c.classList.remove('active');
+        c.setAttribute('aria-pressed', 'false');
+      });
       chip.classList.add('active');
+      chip.setAttribute('aria-pressed', 'true');
       activeCategory = chip.dataset.category ?? 'all';
       applyFilters();
     });

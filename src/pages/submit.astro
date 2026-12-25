@@ -115,7 +115,8 @@ import Layout from '../layouts/Layout.astro';
 </Layout>
 
 <script>
-  const OWNER_REPO = 'kuml-dev/kUML';
+  // Submissions belong to the registry repository, not to the kUML core repository.
+  const OWNER_REPO = 'kuml-dev/plugins.kuml.dev';
 
   const form = document.getElementById('submit-form') as HTMLFormElement;
   const confirmation = document.getElementById('submit-confirmation') as HTMLElement;

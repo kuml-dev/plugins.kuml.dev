@@ -5,25 +5,52 @@ on:
     paths:
       - 'public/plugins/**'
       - 'schema/**'
+      - 'scripts/**'
+      - 'src/**'
+      - 'astro.config.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/**'
+
+# Pull requests come from forks: read-only token, nothing else.
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: '20'
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          check-latest: true
+          cache: npm
+
+      # Dependency audit against osv.dev (not `npm audit`, whose endpoint is disabled on the
+      # runners). Runs on the lockfile BEFORE `npm ci`, so a flagged package is never installed.
+      - name: Audit dependencies (osv.dev)
+        run: npm run audit:osv
 
       - name: Install dependencies
         run: npm ci
 
       - name: Check index uniqueness & manifest paths
-        run: node scripts/check-uniqueness.js
+        run: node scripts/check-uniqueness.cjs
 
       - name: Validate all manifests against JSON Schema
         run: npm run validate-all
 
       - name: Scan permissions for unknown/high-risk entries
         run: npm run scan-permissions
+
+      - name: Build site
+        run: npm run build

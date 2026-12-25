@@ -5,31 +5,62 @@ on:
     branches: [master]
   workflow_dispatch:
 
+# Least privilege by default; the deploy job below raises only what Pages needs.
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
 jobs:
-  build-and-deploy:
+  build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The job never pushes; do not leave the token in .git/config.
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          check-latest: true
+          cache: npm
+
+      # Dependency audit against osv.dev (not `npm audit`, whose endpoint is disabled on the
+      # runners). Runs on the lockfile BEFORE `npm ci`, so a flagged package is never installed.
+      - name: Audit dependencies (osv.dev)
+        run: npm run audit:osv
+
+      - run: npm ci
+
+      - name: Check index uniqueness & manifest paths
+        run: node scripts/check-uniqueness.cjs
+
+      - name: Validate all manifests against JSON Schema
+        run: npm run validate-all
+
+      - name: Scan permissions for unknown/high-risk entries
+        run: npm run scan-permissions
+
+      - run: npm run build
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist/
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
-      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '20'
-          cache: 'npm'
-
-      - run: npm ci
-
-      - run: npm run build
-
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: dist/
-
       - id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

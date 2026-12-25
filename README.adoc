@@ -26,13 +26,30 @@ The CI check (`check-registry.yml`) will verify ID uniqueness, required fields, 
 
 == Local Development
 
+Requires Node.js 22.23.4 or newer.
+
 [source,bash]
 ----
-npm install
+npm ci
 npm run dev
 ----
 
+Checks that CI runs on every pull request and before each deployment:
+
+[source,bash]
+----
+npm run audit:osv                    # dependency audit against osv.dev
+node scripts/check-uniqueness.cjs    # unique IDs, categories, manifest paths
+npm run validate-all                 # manifests against the JSON Schema
+npm run scan-permissions             # unknown / high-risk permissions
+npm run build                        # static site, with a per-page CSP meta tag
+----
+
 Open http://localhost:4321 to browse the registry locally.
+
+== Dependency overrides
+
+`package.json` forces `css-select` ^7 and `css-what` ^8 below `svgo` (pulled in by Astro), because the versions `svgo` declares resolve to `css-what` 7.0.0 (GHSA-2xp8-p559-r942, GHSA-4x64-245j-54h4, GHSA-9j36-46c5-8qff) and `domutils` 3.2.2 (GHSA-42h4-gpjh-8xhf, GHSA-5pwf-qwq7-cwxj, GHSA-67qx-9g9r-35qr, GHSA-f3vc-4w2g-4762, GHSA-pvqx-4ghw-x6gp, GHSA-qx47-vpjg-465w), which `npm run audit:osv` reports; drop the override once `svgo` requires fixed versions.
 
 == License
 
