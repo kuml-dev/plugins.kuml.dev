@@ -1,0 +1,62 @@
+name: Plugin submission
+description: Submit a plugin for the kUML plugin registry
+title: "Plugin Submission: "
+labels: ["plugin-submission"]
+body:
+  - type: input
+    id: plugin-id
+    attributes:
+      label: Plugin ID
+      placeholder: dev.example.my-plugin
+    validations:
+      required: true
+  - type: input
+    id: name
+    attributes:
+      label: Name
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options: [theme, renderer, layout, codegen, reverse]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+    validations:
+      required: true
+  - type: input
+    id: kuml-version-range
+    attributes:
+      label: kUML version range
+    validations:
+      required: true
+  - type: input
+    id: repository
+    attributes:
+      label: Repository URL
+      placeholder: https://github.com/you/your-plugin
+    validations:
+      required: true
+  - type: input
+    id: license
+    attributes:
+      label: License (SPDX)
+    validations:
+      required: true
+  - type: input
+    id: maintainer
+    attributes:
+      label: Maintainer
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+    validations:
+      required: true

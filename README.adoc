@@ -22,6 +22,8 @@ Replace the plugin ID with any ID from the registry.
 . Add an entry to `public/plugins/index.json`.
 . Open a pull request using the provided template.
 
+Alternatively, use the form at https://plugins.kuml.dev/submit/[plugins.kuml.dev/submit]: it opens a pre-filled issue in this repository (`kuml-dev/plugins.kuml.dev`, label `plugin-submission`), not in the kUML core repository.
+
 The CI check (`check-registry.yml`) will verify ID uniqueness, required fields, and manifest file existence before merge.
 
 == Local Development
