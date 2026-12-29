@@ -7,8 +7,8 @@ const path = require('path');
 const VALID_CATEGORIES = new Set(['theme', 'renderer', 'layout', 'codegen', 'reverse']);
 const REQUIRED_FIELDS = ['id', 'category', 'name', 'version', 'manifest', 'downloads'];
 
-const indexPath = path.resolve(__dirname, '../public/plugins/index.json');
-const publicDir = path.resolve(__dirname, '../public');
+const indexPath = path.resolve(process.cwd(), 'public/plugins/index.json');
+const publicDir = path.resolve(process.cwd(), 'public');
 
 let hasErrors = false;
 

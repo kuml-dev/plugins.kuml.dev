@@ -18,13 +18,39 @@ Replace the plugin ID with any ID from the registry.
 == Submitting a Plugin
 
 . Fork this repository.
-. Add your plugin manifest at `public/plugins/<your-plugin-id>/kuml-plugin.json`.
-. Add an entry to `public/plugins/index.json`.
+. Create the directory `public/plugins/<your-plugin-id>/`. The directory name must equal the plugin ID.
+. Add your manifest as `public/plugins/<your-plugin-id>/kuml-plugin.json`.
+. Run `npm ci && npm run build-index`.
+. Commit both the manifest and the regenerated `public/plugins/index.json`. Do not write entries in `index.json` by hand.
 . Open a pull request using the provided template.
+
+One exception applies to hand-editing: the registry-only fields `downloads`, `signingKeys`, `signaturePublicKey` (legacy), `sha256`, `downloadCount`, `rating`, `ratingCount`, `reviews` and `screenshotUrls` are maintained in the plugin's entry in `index.json`, not in the manifest. `npm run build-index` keeps them; run it again after editing them.
+
+CI cannot compare these fields with a manifest, so reviewers check changes to them by hand. This matters most for `downloads`: the kUML client loads the plugin artefact from it. It defaults to `plugins/<id>/releases/`; the only other accepted values are a path below that directory or an absolute `https` URL, and `build-index` and `check-index` print a warning for any value other than the default.
+
+=== Manifest rules
+
+The plugin ID consists of segments separated by dots. Each segment starts with a lowercase letter and may contain lowercase letters, digits and single hyphens inside it, for example `dev.kuml.plugins.reverse-cpp`.
+
+`permissions` accepts these values only:
+
+[cols="2,4,1",options="header"]
+|===
+|Permission |Meaning |Risk
+|`render.read-resources` |Read bundled classpath resources (themes, icons) |
+|`fs.read` |Read source files from the declared input path |
+|`fs.write` |Write generated files to the declared output directory |High
+|`network.http` |Make outbound HTTP requests |High
+|`process.exec` |Invoke external processes |High
+|===
+
+Permissions are declarations shown to the user. They are not enforced at runtime.
+
+A manifest needs at least one entry in `extensions`. `homepage` is optional and must be an `http` or `https` URL; omit it if there is none. `kuml plugin init --non-interactive` writes `"homepage": ""`, which the schema rejects, so remove that line.
 
 Alternatively, use the form at https://plugins.kuml.dev/submit/[plugins.kuml.dev/submit]: it opens a pre-filled issue in this repository (`kuml-dev/plugins.kuml.dev`, label `plugin-submission`), not in the kUML core repository.
 
-The CI check (`check-registry.yml`) will verify ID uniqueness, required fields, and manifest file existence before merge.
+Before merge, the CI check (`check-registry.yml`) verifies ID uniqueness, the manifests against the JSON Schema, the declared permissions, and that the manifest-derived fields of `index.json` match the manifests and the file is valid against its own schema (`schema/v1/registry-index.schema.json`). CI checks metadata only; it never downloads or executes plugin JARs.
 
 == Local Development
 
@@ -44,6 +70,8 @@ npm run audit:osv                    # dependency audit against osv.dev
 node scripts/check-uniqueness.cjs    # unique IDs, categories, manifest paths
 npm run validate-all                 # manifests against the JSON Schema
 npm run scan-permissions             # unknown / high-risk permissions
+npm run check-index                  # index.json in sync with the manifests and valid
+npm test                             # tests of the registry scripts
 npm run build                        # static site, with a per-page CSP meta tag
 ----
 

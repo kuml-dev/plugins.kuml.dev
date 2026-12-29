@@ -10,7 +10,6 @@
       "kumlVersionRange": ">=0.13.0",
       "manifest": "plugins/dev.kuml.plugin.codegen.typescript/kuml-plugin.json",
       "downloads": "plugins/dev.kuml.plugin.codegen.typescript/releases/",
-      "signaturePublicKey": null,
       "licenseSpdx": "Apache-2.0",
       "maintainer": "kuml-dev",
       "homepage": "https://github.com/kuml-dev/kUML"
@@ -23,7 +22,6 @@
       "kumlVersionRange": ">=0.13.0",
       "manifest": "plugins/dev.kuml.plugin.layout.elk/kuml-plugin.json",
       "downloads": "plugins/dev.kuml.plugin.layout.elk/releases/",
-      "signaturePublicKey": null,
       "licenseSpdx": "Apache-2.0",
       "maintainer": "kuml-dev",
       "homepage": "https://github.com/kuml-dev/kUML"
@@ -36,7 +34,6 @@
       "kumlVersionRange": ">=0.13.0",
       "manifest": "plugins/dev.kuml.plugin.renderer.pdf/kuml-plugin.json",
       "downloads": "plugins/dev.kuml.plugin.renderer.pdf/releases/",
-      "signaturePublicKey": null,
       "licenseSpdx": "Apache-2.0",
       "maintainer": "kuml-dev",
       "homepage": "https://github.com/kuml-dev/kUML"
@@ -49,7 +46,6 @@
       "kumlVersionRange": ">=0.13.0",
       "manifest": "plugins/dev.kuml.plugin.reverse.typescript/kuml-plugin.json",
       "downloads": "plugins/dev.kuml.plugin.reverse.typescript/releases/",
-      "signaturePublicKey": null,
       "licenseSpdx": "Apache-2.0",
       "maintainer": "kuml-dev",
       "homepage": "https://github.com/kuml-dev/kUML"
@@ -62,7 +58,6 @@
       "kumlVersionRange": ">=0.12.0",
       "manifest": "plugins/dev.kuml.plugin.theme.pdv/kuml-plugin.json",
       "downloads": "plugins/dev.kuml.plugin.theme.pdv/releases/",
-      "signaturePublicKey": null,
       "licenseSpdx": "Apache-2.0",
       "maintainer": "Partei der Vernunft",
       "homepage": "https://parteidervernunft.de"

@@ -12,7 +12,8 @@ import addFormats from 'ajv-formats';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const schemaPath = resolve(process.cwd(), 'schema/v1/kuml-plugin.schema.json');
+// The schema belongs to the scripts; only the targets are resolved against the working directory.
+const schemaPath = new URL('../schema/v1/kuml-plugin.schema.json', import.meta.url);
 const schema = JSON.parse(readFileSync(schemaPath, 'utf-8'));
 
 const ajv = new Ajv2020({ allErrors: true, strict: false });

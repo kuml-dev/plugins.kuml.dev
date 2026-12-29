@@ -45,6 +45,12 @@ jobs:
       - name: Scan permissions for unknown/high-risk entries
         run: npm run scan-permissions
 
+      - name: Check that index.json is in sync with the manifests
+        run: npm run check-index
+
+      - name: Test registry scripts
+        run: npm test
+
       - run: npm run build
 
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

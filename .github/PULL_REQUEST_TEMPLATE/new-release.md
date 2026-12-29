@@ -8,6 +8,9 @@
 ### Changed files in this PR
 
 - [ ] `public/plugins/<id>/kuml-plugin.json` — `version` field updated to new version
+- [ ] `npm run build-index` run, `index.json` committed
+
+Reviewers: `downloads` (where the client loads the artefact from) lives only in the index; `npm run check-index` does not compare it with anything. If this PR changes it, check the target by hand.
 
 ### Changelog (1–3 bullets)
 

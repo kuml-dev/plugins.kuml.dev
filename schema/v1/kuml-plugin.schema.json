@@ -14,7 +14,7 @@
     },
     "id": {
       "type": "string",
-      "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)*$",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*(\\.[a-z][a-z0-9]*(-[a-z0-9]+)*)*$",
       "description": "Reverse-domain plugin ID, e.g. dev.kuml.plugin.theme.pdv",
       "examples": ["dev.kuml.plugin.theme.pdv", "com.example.plugin.my-renderer"]
     },
@@ -38,6 +38,7 @@
     "extensions": {
       "type": "array",
       "description": "List of extension points this plugin contributes.",
+      "minItems": 1,
       "items": {
         "type": "object",
         "required": ["category", "implementation", "id"],
@@ -67,14 +68,11 @@
       "items": {
         "type": "string",
         "enum": [
-          "READ_MODEL",
-          "WRITE_MODEL",
-          "READ_FS",
-          "WRITE_FS",
-          "NETWORK",
-          "EXEC_SUBPROCESS",
-          "READ_CONFIG",
-          "WRITE_CONFIG"
+          "render.read-resources",
+          "fs.read",
+          "fs.write",
+          "network.http",
+          "process.exec"
         ]
       },
       "uniqueItems": true
@@ -87,6 +85,7 @@
     "homepage": {
       "type": "string",
       "format": "uri",
+      "pattern": "^https?://",
       "description": "Optional URL to the plugin's homepage or source repository."
     },
     "licenseSpdx": {

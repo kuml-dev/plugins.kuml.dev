@@ -1,5 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
+// The manifest schema is the single source of the plugin ID rule.
+import schema from '../../schema/v1/kuml-plugin.schema.json';
 ---
 
 <Layout
@@ -22,9 +24,10 @@ import Layout from '../layouts/Layout.astro';
         name="pluginId"
         placeholder="com.example.plugin.myplugin"
         autocomplete="off"
+        data-id-pattern={schema.properties.id.pattern}
       />
       <span class="form-error" id="error-pluginId"></span>
-      <span class="form-hint">Reverse-domain format, lowercase letters, digits, dots and hyphens.</span>
+      <span class="form-hint">Reverse-domain format: segments separated by dots, each starting with a lowercase letter; lowercase letters, digits and single hyphens inside a segment.</span>
     </div>
 
     <div class="form-field">
@@ -142,12 +145,13 @@ import Layout from '../layouts/Layout.astro';
   function validate(fields: Record<string, string>): boolean {
     let ok = true;
 
-    const pluginIdRe = /^[a-z][a-z0-9.-]*$/;
+    const idInput = document.getElementById('pluginId') as HTMLInputElement;
+    const pluginIdRe = new RegExp(idInput.dataset.idPattern!);
     if (!fields.pluginId) {
       showError('pluginId', 'Plugin ID is required.');
       ok = false;
     } else if (!pluginIdRe.test(fields.pluginId)) {
-      showError('pluginId', 'Must start with a lowercase letter and contain only lowercase letters, digits, dots, or hyphens.');
+      showError('pluginId', 'Use segments separated by dots, each starting with a lowercase letter; only lowercase letters, digits and single hyphens inside a segment.');
       ok = false;
     }
 
@@ -259,7 +263,7 @@ import Layout from '../layouts/Layout.astro';
       `- [ ] Manifest schema valid`,
       `- [ ] Permissions reviewed`,
       `- [ ] Signature / public key provided`,
-      `- [ ] CI smoke render passes`,
+      `- [ ] Registry checks pass in CI (manifest schema, permissions, index in sync; submitted JARs are never executed)`,
     ]
       .filter((line) => line !== null)
       .join('\n');

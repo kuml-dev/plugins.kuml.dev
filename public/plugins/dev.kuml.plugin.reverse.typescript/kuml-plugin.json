@@ -11,7 +11,7 @@
       "id": "typescript-reverse-plugin"
     }
   ],
-  "permissions": ["READ_FS"],
+  "permissions": ["fs.read"],
   "maintainer": "kuml-dev",
   "homepage": "https://github.com/kuml-dev/kUML",
   "licenseSpdx": "Apache-2.0"

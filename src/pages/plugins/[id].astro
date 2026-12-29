@@ -14,6 +14,10 @@ const { plugin, manifest } = Astro.props as { plugin: any; manifest: any };
 const description = getDescription(plugin.id);
 const extensions: any[] = manifest.extensions ?? [];
 const permissions: string[] = manifest.permissions ?? [];
+// Relative paths are rooted on this site; never let one turn into a protocol-relative URL.
+const downloadsHref = plugin.downloads.startsWith('https://')
+  ? plugin.downloads
+  : `/${plugin.downloads.replace(/^[/\\]+/, '')}`;
 ---
 
 <Layout title={`${plugin.name} — kUML Plugin Registry`} description={description}>
@@ -102,7 +106,7 @@ const permissions: string[] = manifest.permissions ?? [];
           <a href={`/${plugin.manifest}`} target="_blank" rel="noopener">View Manifest (JSON)</a>
         </li>
         <li>
-          <a href={`/${plugin.downloads}`} target="_blank" rel="noopener">Download / Releases</a>
+          <a href={downloadsHref} target="_blank" rel="noopener">Download / Releases</a>
         </li>
       </ul>
     </section>

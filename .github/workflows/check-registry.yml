@@ -52,5 +52,11 @@ jobs:
       - name: Scan permissions for unknown/high-risk entries
         run: npm run scan-permissions
 
+      - name: Check that index.json is in sync with the manifests
+        run: npm run check-index
+
+      - name: Test registry scripts
+        run: npm test
+
       - name: Build site
         run: npm run build

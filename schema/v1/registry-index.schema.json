@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://plugins.kuml.dev/schema/v1/registry-index.schema.json",
+  "title": "kUML Plugin Registry Index",
+  "description": "Schema for plugins/index.json. No field accepts null: the kUML client rejects the whole index on a null in a non-nullable field.",
+  "type": "object",
+  "required": ["schemaVersion", "baseUrl", "plugins"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "baseUrl": { "type": "string", "const": "https://plugins.kuml.dev" },
+    "plugins": { "type": "array", "items": { "$ref": "#/$defs/entry" } }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "required": ["id", "category", "name", "version", "kumlVersionRange", "manifest", "downloads", "licenseSpdx", "maintainer"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "kuml-plugin.schema.json#/properties/id" },
+        "category": { "$ref": "kuml-plugin.schema.json#/properties/extensions/items/properties/category" },
+        "name": { "$ref": "kuml-plugin.schema.json#/properties/name" },
+        "version": { "$ref": "kuml-plugin.schema.json#/properties/version" },
+        "kumlVersionRange": { "$ref": "kuml-plugin.schema.json#/properties/kumlVersionRange" },
+        "manifest": { "type": "string", "minLength": 1 },
+        "downloads": {
+          "description": "Artefact source the client downloads from: a path below plugins/<id>/releases/ or an absolute https URL.",
+          "type": "string",
+          "pattern": "^(?!.*\\.\\.)(?:plugins/[a-z0-9.-]+/releases/(?:[A-Za-z0-9_.~-]+/)*[A-Za-z0-9_.~-]*|https://[A-Za-z0-9.-]+(?::[0-9]{1,5})?(?:[/?#][^\\s\\\\]*)?)$"
+        },
+        "signingKeys": { "type": "array", "items": { "$ref": "#/$defs/signingKey" } },
+        "signaturePublicKey": { "type": "string", "minLength": 1 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-fA-F]{64}$" },
+        "downloadCount": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "rating": { "type": "number", "minimum": 0, "maximum": 5 },
+        "ratingCount": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
+        "reviews": { "type": "array", "items": { "$ref": "#/$defs/review" } },
+        "screenshotUrls": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "licenseSpdx": { "$ref": "kuml-plugin.schema.json#/properties/licenseSpdx" },
+        "maintainer": { "$ref": "kuml-plugin.schema.json#/properties/maintainer" },
+        "homepage": { "$ref": "kuml-plugin.schema.json#/properties/homepage" }
+      }
+    },
+    "signingKey": {
+      "type": "object",
+      "required": ["publicKey", "keyId", "validFrom"],
+      "additionalProperties": false,
+      "properties": {
+        "publicKey": { "type": "string", "minLength": 1 },
+        "keyId": { "type": "string", "minLength": 1 },
+        "validFrom": { "type": "string", "format": "date" },
+        "validUntil": { "type": "string", "format": "date" },
+        "status": { "type": "string", "enum": ["ACTIVE", "REVOKED", "EXPIRED"] }
+      }
+    },
+    "review": {
+      "type": "object",
+      "required": ["author", "rating", "comment", "date"],
+      "additionalProperties": false,
+      "properties": {
+        "author": { "type": "string" },
+        "rating": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "comment": { "type": "string" },
+        "date": { "type": "string", "format": "date" }
+      }
+    }
+  }
+}
