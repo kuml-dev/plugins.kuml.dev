@@ -3,14 +3,26 @@
 **Plugin ID:**
 **New version:**
 **Previous version:**
-**kUML version range tested against:**
+**kUML version used for testing:**
 
-### Changed files in this PR
+### Steps (see "Publishing a release" in the README)
 
-- [ ] `public/plugins/<id>/kuml-plugin.json` — `version` field updated to new version
+- [ ] JAR published under a permanent `https` URL
+- [ ] `public/plugins/<id>/kuml-plugin.json` set to the values of the manifest inside the JAR (`version`, `pluginApiVersion`, `kumlVersionRange`, `permissions`, `name`, `extensions`)
+- [ ] Release added to `releases` in `public/plugins/index.json` with `url`, `sha256` and `size`
 - [ ] `npm run build-index` run, `index.json` committed
+- [ ] `npm run check-releases` passes locally
 
-Reviewers: `downloads` (where the client loads the artefact from) lives only in the index; `npm run check-index` does not compare it with anything. If this PR changes it, check the target by hand.
+### Release
+
+- [ ] The `kuml-plugin.json` inside the JAR declares `pluginApiVersion`
+- [ ] `kumlVersionRange` is absent or excludes kUML 0.60.0
+- [ ] Version is plain `X.Y.Z` (no pre-release)
+- [ ] Existing releases unchanged
+
+kUML master still reports version 0.60.0 until the next release. A JAR whose `kumlVersionRange` excludes 0.60.0 cannot be installed there. To test before that release, omit `kumlVersionRange`; kUML 0.60.0 refuses such a JAR safely.
+
+Reviewers: check that the URL belongs to the author.
 
 ### Changelog (1–3 bullets)
 
@@ -18,5 +30,5 @@ Reviewers: `downloads` (where the client loads the artefact from) lives only in 
 
 ### Maintainer attestation
 
-- [ ] I have tested this version locally with `kuml plugin install <path-to-jar>`.
-- [ ] The JAR is signed with the same key as previous releases (or I am opening a separate key-rotation PR first).
+- [ ] I installed exactly this JAR (same SHA-256) with `kuml plugin install --allow-unsigned <path>`, using kUML: ____ (a release after 0.60.0, or a master commit if the JAR declares no `kumlVersionRange`)
+- [ ] I will not replace the file behind a published URL.

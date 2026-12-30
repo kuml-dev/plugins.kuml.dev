@@ -12,12 +12,12 @@
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { HIGH_RISK_PERMISSIONS as HIGH_RISK } from './lib/releases.mjs';
 
 const schema = JSON.parse(readFileSync(new URL('../schema/v1/kuml-plugin.schema.json', import.meta.url), 'utf-8'));
 const KNOWN_PERMISSIONS = new Set(schema.properties.permissions.items.enum);
 
 // Permissions that require a manual review comment in the PR
-const HIGH_RISK = new Set(['fs.write', 'network.http', 'process.exec']);
 for (const perm of HIGH_RISK) {
   if (!KNOWN_PERMISSIONS.has(perm)) {
     console.error(`❌ high-risk permission "${perm}" is not in the schema enum`);

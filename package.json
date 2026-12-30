@@ -12,7 +12,8 @@
     "scan-permissions": "node scripts/scan-permissions.mjs",
     "audit:osv": "node scripts/osv-audit.mjs",
     "check-index": "node scripts/build-index.mjs --check",
-    "test": "node --test scripts/registry-scripts.test.mjs"
+    "check-releases": "node scripts/check-releases.mjs",
+    "test": "node --test scripts/registry-scripts.test.mjs scripts/check-releases.test.mjs scripts/submission.test.mjs"
   },
   "dependencies": {
     "ajv": "^8.17.1",

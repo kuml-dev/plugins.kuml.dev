@@ -23,7 +23,7 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -54,6 +54,9 @@ jobs:
 
       - name: Check that index.json is in sync with the manifests
         run: npm run check-index
+
+      - name: Verify released artefacts (downloads, never executes)
+        run: npm run check-releases
 
       - name: Test registry scripts
         run: npm test

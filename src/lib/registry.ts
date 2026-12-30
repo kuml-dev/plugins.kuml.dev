@@ -24,3 +24,16 @@ export function getManifest(plugin: any): any {
     }
   );
 }
+
+/** Releases are written newest first by build-index. */
+export function latestRelease(plugin: any): any {
+  return plugin.releases?.[0];
+}
+
+export function releaseFileName(release: any): string {
+  return release.url.slice(release.url.lastIndexOf('/') + 1);
+}
+
+export function formatSize(bytes: number): string {
+  return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}

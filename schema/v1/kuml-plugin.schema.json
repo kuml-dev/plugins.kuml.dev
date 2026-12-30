@@ -4,7 +4,7 @@
   "title": "kUML Plugin Manifest",
   "description": "Schema for kuml-plugin.json manifests (kUML Plugin API v3.0.27+)",
   "type": "object",
-  "required": ["schemaVersion", "id", "name", "version", "kumlVersionRange", "extensions", "permissions", "maintainer", "licenseSpdx"],
+  "required": ["schemaVersion", "id", "name", "version", "extensions", "permissions", "maintainer", "licenseSpdx"],
   "additionalProperties": false,
   "properties": {
     "schemaVersion": {
@@ -32,8 +32,14 @@
     "kumlVersionRange": {
       "type": "string",
       "minLength": 1,
-      "description": "Maven-style version range, e.g. >=0.13.0, <1.0",
+      "description": "Optional. Range of kUML versions, e.g. >=0.61.0, <1.0.0. Required to exclude kUML 0.60.0 if the plugin is published as a release.",
       "examples": [">=0.13.0, <1.0", ">=0.12.0"]
+    },
+    "pluginApiVersion": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d{0,3})\\.(0|[1-9]\\d{0,3})$",
+      "description": "Plugin API version (major.minor) the plugin is built against. Optional for listing, required for a release.",
+      "examples": ["1.0"]
     },
     "extensions": {
       "type": "array",

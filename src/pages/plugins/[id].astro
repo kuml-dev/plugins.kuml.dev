@@ -1,7 +1,7 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import { getDescription } from '../../lib/descriptions';
-import { plugins, getManifest } from '../../lib/registry';
+import { plugins, getManifest, latestRelease, releaseFileName, formatSize } from '../../lib/registry';
 
 export async function getStaticPaths() {
   return plugins.map((plugin) => ({
@@ -14,10 +14,8 @@ const { plugin, manifest } = Astro.props as { plugin: any; manifest: any };
 const description = getDescription(plugin.id);
 const extensions: any[] = manifest.extensions ?? [];
 const permissions: string[] = manifest.permissions ?? [];
-// Relative paths are rooted on this site; never let one turn into a protocol-relative URL.
-const downloadsHref = plugin.downloads.startsWith('https://')
-  ? plugin.downloads
-  : `/${plugin.downloads.replace(/^[/\\]+/, '')}`;
+const release = latestRelease(plugin);
+const fileName = release ? releaseFileName(release) : '';
 ---
 
 <Layout title={`${plugin.name} — kUML Plugin Registry`} description={description}>
@@ -33,13 +31,21 @@ const downloadsHref = plugin.downloads.startsWith('https://')
 
     <div class="detail-meta">
       <div class="detail-meta__row">
-        <span class="detail-meta__label">Version</span>
+        <span class="detail-meta__label">{release ? 'Version' : 'Listed version'}</span>
         <span class="detail-meta__value">{plugin.version}</span>
       </div>
-      <div class="detail-meta__row">
-        <span class="detail-meta__label">kUML Range</span>
-        <span class="detail-meta__value">{plugin.kumlVersionRange}</span>
-      </div>
+      {plugin.kumlVersionRange && (
+        <div class="detail-meta__row">
+          <span class="detail-meta__label">kUML Range</span>
+          <span class="detail-meta__value break-anywhere">{plugin.kumlVersionRange}</span>
+        </div>
+      )}
+      {release && (
+        <div class="detail-meta__row">
+          <span class="detail-meta__label">Plugin API</span>
+          <span class="detail-meta__value">{release.pluginApiVersion}</span>
+        </div>
+      )}
       <div class="detail-meta__row">
         <span class="detail-meta__label">Maintainer</span>
         <span class="detail-meta__value">{plugin.maintainer}</span>
@@ -52,10 +58,33 @@ const downloadsHref = plugin.downloads.startsWith('https://')
 
     <p class="detail-description">{description}</p>
 
-    <div class="plugin-card__install">
-      <span class="prompt">$</span>
-      <span>kuml plugin install {plugin.id}</span>
-    </div>
+    <section class="detail-section detail-install">
+      <h2 class="detail-section__title">Installation</h2>
+      {release ? (
+        <div>
+          <p>Requires a kUML version after 0.60.0. kUML 0.60.0 and earlier cannot use this release.</p>
+          <p>
+            <a class="break-anywhere" href={release.url} rel="noopener">Download {fileName} (v{release.version}, {formatSize(release.size)})</a>
+          </p>
+          <p class="mono break-anywhere">SHA-256: {release.sha256}</p>
+          <p>Compare the SHA-256 of the downloaded file before installing.</p>
+          <div class="plugin-card__install">
+            <span class="prompt">$</span>
+            <span class="break-anywhere">kuml plugin install --allow-unsigned ./{fileName}</span>
+          </div>
+          <p>
+            kUML refuses plugins that are not signed with a key you trust. Add <code>--allow-unsigned</code> only
+            after comparing the SHA-256 and if you trust the author.
+          </p>
+          <p class="detail-muted">The registry does not check signatures yet. Installing by plugin ID is not supported yet.</p>
+        </div>
+      ) : (
+        <p>
+          No release has been published for this plugin yet, so there is nothing to download. Installing by
+          plugin ID is not supported yet.
+        </p>
+      )}
+    </section>
 
     {extensions.length > 0 && (
       <section class="detail-section">
@@ -104,9 +133,6 @@ const downloadsHref = plugin.downloads.startsWith('https://')
         )}
         <li>
           <a href={`/${plugin.manifest}`} target="_blank" rel="noopener">View Manifest (JSON)</a>
-        </li>
-        <li>
-          <a href={downloadsHref} target="_blank" rel="noopener">Download / Releases</a>
         </li>
       </ul>
     </section>

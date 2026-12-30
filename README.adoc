@@ -8,12 +8,16 @@ The registry index is served at https://plugins.kuml.dev/plugins/index.json and 
 
 == Installing a Plugin
 
+Installing by plugin ID is not supported yet. Download the JAR from the plugin's page, compare its SHA-256 and install the file:
+
 [source,bash]
 ----
-kuml plugin install dev.kuml.plugin.theme.pdv
+kuml plugin install --allow-unsigned ./<file>.jar
 ----
 
-Replace the plugin ID with any ID from the registry.
+kUML refuses plugins that are not signed with a key you trust. Add `--allow-unsigned` only after comparing the SHA-256 and if you trust the author.
+
+Releases in this registry require a kUML version after 0.60.0, because they are built for plugin API 1.0. Plugins without a release cannot be installed from the registry.
 
 == Submitting a Plugin
 
@@ -21,12 +25,61 @@ Replace the plugin ID with any ID from the registry.
 . Create the directory `public/plugins/<your-plugin-id>/`. The directory name must equal the plugin ID.
 . Add your manifest as `public/plugins/<your-plugin-id>/kuml-plugin.json`.
 . Run `npm ci && npm run build-index`.
+. To make the plugin downloadable, continue with <<publishing-a-release>>.
 . Commit both the manifest and the regenerated `public/plugins/index.json`. Do not write entries in `index.json` by hand.
 . Open a pull request using the provided template.
 
-One exception applies to hand-editing: the registry-only fields `downloads`, `signingKeys`, `signaturePublicKey` (legacy), `sha256`, `downloadCount`, `rating`, `ratingCount`, `reviews` and `screenshotUrls` are maintained in the plugin's entry in `index.json`, not in the manifest. `npm run build-index` keeps them; run it again after editing them.
+One exception applies to hand-editing: the registry-only fields `releases`, `signingKeys`, `signaturePublicKey` (legacy), `downloadCount`, `rating`, `ratingCount`, `reviews` and `screenshotUrls` are maintained in the plugin's entry in `index.json`, not in the manifest. `npm run build-index` keeps them; run it again after editing them. The entry's `downloads` and `sha256` are derived from the newest release (without releases, `downloads` is `plugins/<id>/releases/` and there is no `sha256`): never set them by hand.
 
-CI cannot compare these fields with a manifest, so reviewers check changes to them by hand. This matters most for `downloads`: the kUML client loads the plugin artefact from it. It defaults to `plugins/<id>/releases/`; the only other accepted values are a path below that directory or an absolute `https` URL, and `build-index` and `check-index` print a warning for any value other than the default.
+CI cannot compare `signingKeys` and the other registry-only fields except `releases` with anything, so reviewers check changes to them by hand.
+
+[#publishing-a-release]
+== Publishing a release
+
+=== Before you start
+
+* The `kuml-plugin.json` inside the JAR must declare `pluginApiVersion` (currently `"1.0"`). `kuml plugin init` in kUML 0.60.0 does not write it. Plugin API 1.0 will ship with the first kUML release after 0.60.0: build against it, add the field, rebuild the JAR and publish it under a new version. Codegen and reverse plugins also have to be adapted to the new interfaces.
+* `kumlVersionRange` is optional, and leaving it out is the recommended choice. If the JAR declares it, it must exclude kUML 0.60.0, for example `">=0.61.0"`. The scaffold of 0.60.0 writes `">=0.12.0"`, which is rejected: kUML 0.60.0 would delete the installed plugin before it notices that the new one does not load.
+* kUML master still reports version 0.60.0 until the next release. A JAR whose `kumlVersionRange` excludes 0.60.0 cannot be installed there. To test before that release, omit `kumlVersionRange`; kUML 0.60.0 refuses such a JAR safely.
+* Release versions are plain `X.Y.Z`. Pre-releases such as `1.2.0-beta.1` can be listed but not published as a release.
+
+=== New version of a listed plugin
+
+. Publish the JAR under a permanent `https` URL.
+. In `public/plugins/<id>/kuml-plugin.json`, set `version`, `pluginApiVersion`, `kumlVersionRange` and `permissions` to the values of the manifest inside the JAR. If that manifest has no `kumlVersionRange`, remove the line. `name` and `extensions` must match as well.
+. Determine hash and size: `shasum -a 256 <file>` and `wc -c < <file>`.
+. Add an entry to `releases` of the plugin in `index.json`. Do not change existing entries.
++
+[source,json]
+----
+"releases": [
+  {
+    "version": "1.1.0",
+    "pluginApiVersion": "1.0",
+    "url": "https://example.com/releases/my-plugin-1.1.0.jar",
+    "sha256": "<64 lower-case hex digits>",
+    "size": 123456,
+    "permissions": ["fs.read"]
+  }
+]
+----
+. Run `npm run build-index`, then `npm run check-releases`.
+. Commit the manifest and `index.json` and open a pull request.
+
+=== First release of a new plugin
+
+. Create the manifest with the values from the JAR.
+. `npm run build-index` creates the index entry.
+. Continue with step 3 above; `build-index` then runs a second time.
+
+=== What the hash does and does not do
+
+* The `sha256` ties the entry to one exact file. kUML versions after 0.60.0 refuse an upgrade whose download does not match it. It does not replace a signature check.
+* Users who upgrade with `--allow-unsigned` rely on this hash alone. Review every new `url` and `sha256` accordingly.
+* kUML 0.60.0 does not check the hash. It refuses every release listed here, because the JAR either has no `kumlVersionRange` or excludes 0.60.0.
+* A passing check proves that URL, hash and metadata match. It does not prove that the code is safe or who built it.
+* Releases are immutable: never change `url` or `sha256` of a published release; publish a new version.
+* Reviewers check that the URL belongs to the author, and review every change to `scripts/` and `.github/` by hand, because CI runs the pull request's own scripts.
 
 === Manifest rules
 
@@ -50,7 +103,7 @@ A manifest needs at least one entry in `extensions`. `homepage` is optional and 
 
 Alternatively, use the form at https://plugins.kuml.dev/submit/[plugins.kuml.dev/submit]: it opens a pre-filled issue in this repository (`kuml-dev/plugins.kuml.dev`, label `plugin-submission`), not in the kUML core repository.
 
-Before merge, the CI check (`check-registry.yml`) verifies ID uniqueness, the manifests against the JSON Schema, the declared permissions, and that the manifest-derived fields of `index.json` match the manifests and the file is valid against its own schema (`schema/v1/registry-index.schema.json`). CI checks metadata only; it never downloads or executes plugin JARs.
+Before merge, the CI check (`check-registry.yml`) verifies ID uniqueness, the manifests against the JSON Schema, the declared permissions, and that the manifest-derived fields of `index.json` match the manifests and the file is valid against its own schema (`schema/v1/registry-index.schema.json`). CI downloads each release JAR to verify it and reads its manifest. It never executes or loads it.
 
 == Local Development
 
@@ -74,6 +127,15 @@ npm run check-index                  # index.json in sync with the manifests and
 npm test                             # tests of the registry scripts
 npm run build                        # static site, with a per-page CSP meta tag
 ----
+
+Check that CI runs on pull requests and after pushes to `master` that touch the registry; it does not block the deployment:
+
+[source,bash]
+----
+npm run check-releases               # download and verify every release JAR
+----
+
+Maintainers who push directly to `master` must run `npm run check-releases` first. The check after the push cannot stop the deployment.
 
 Open http://localhost:4321 to browse the registry locally.
 

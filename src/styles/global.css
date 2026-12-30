@@ -92,6 +92,8 @@ code, pre, .mono {
   font-size: 0.78rem;
   color: var(--fg-muted);
   margin-bottom: 0.5rem;
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 
 .plugin-card__desc {
@@ -182,7 +184,7 @@ code, pre, .mono {
 
 .plugin-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
   gap: 1.25rem;
 }
 
@@ -199,6 +201,7 @@ code, pre, .mono {
 
 .site-header__inner {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 1rem;
 }
@@ -217,6 +220,7 @@ code, pre, .mono {
 .site-header__nav {
   margin-left: auto;
   display: flex;
+  flex-wrap: wrap;
   gap: 1.5rem;
   font-size: 0.85rem;
 }
@@ -349,6 +353,10 @@ code, pre, .mono {
   text-align: left;
   padding: 0.55rem 0.75rem;
   border: 1px solid var(--border);
+}
+
+.extensions-table td.mono {
+  overflow-wrap: anywhere;
 }
 
 .extensions-table th {
@@ -522,4 +530,43 @@ main:focus {
   display: flex;
   gap: 1.5rem;
   margin-top: 1.5rem;
+}
+
+/* Long unbroken values (hashes, file names, class names) must not widen the page. */
+.break-anywhere {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.plugin-card__status {
+  font-size: 0.85rem;
+  color: var(--fg-muted);
+  margin-bottom: 1rem;
+}
+
+.detail-install p {
+  font-size: 0.9rem;
+  margin-bottom: 0.75rem;
+}
+
+/* Narrow screens: fixed columns, or the breakable long class name squeezes the id column to one letter per line. */
+@media (max-width: 560px) {
+  .extensions-table {
+    table-layout: fixed;
+  }
+
+  .extensions-table th,
+  .extensions-table td {
+    padding: 0.45rem 0.4rem;
+    overflow-wrap: anywhere;
+  }
+
+  .extensions-table th {
+    letter-spacing: 0;
+    font-size: 0.68rem;
+  }
+
+  .extensions-table th:nth-child(1) { width: 31%; }
+  .extensions-table th:nth-child(2) { width: 43%; }
+  .extensions-table th:nth-child(3) { width: 26%; }
 }

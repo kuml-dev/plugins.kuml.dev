@@ -1,0 +1,46 @@
+name: Verify releases
+
+# Runs after a push; it does not block the deployment. A red run means: withdraw or fix the release.
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'public/plugins/**'
+      - 'schema/**'
+      - 'scripts/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/verify-releases.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-releases-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          check-latest: true
+          cache: npm
+
+      # Dependency audit against osv.dev, on the lockfile BEFORE `npm ci`.
+      - name: Audit dependencies (osv.dev)
+        run: npm run audit:osv
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify released artefacts (downloads, never executes)
+        run: npm run check-releases

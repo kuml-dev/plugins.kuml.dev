@@ -3,10 +3,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { releaseRangeProblem } from './lib/range.mjs';
 
 const script = (name) => fileURLToPath(new URL(name, import.meta.url));
 
@@ -80,7 +81,6 @@ const REGISTRY_ONLY = {
     { publicKey: 'REVG', keyId: 'old', validFrom: '2025-01-01', status: 'REVOKED' },
   ],
   signaturePublicKey: 'QUJD',
-  sha256: 'a'.repeat(64),
   downloadCount: 42,
   rating: 4.5,
   ratingCount: 2,
@@ -120,16 +120,6 @@ test('registry-only fields survive a rebuild', (t) => {
   const entry = reg.entries()[0];
   for (const [field, value] of Object.entries(REGISTRY_ONLY)) assert.deepEqual(entry[field], value, field);
   expectStatus(reg.check(), 0);
-});
-
-test('a changed version with a kept sha256 warns', (t) => {
-  const reg = built(t);
-  reg.editEntry((e) => (e.sha256 = 'b'.repeat(64)));
-  reg.write(ID, manifest(ID, { version: '1.1.0' }));
-  const result = reg.build();
-  expectStatus(result, 0);
-  assert.match(result.output, /sha256 was kept/);
-  assert.equal(reg.entries()[0].sha256, 'b'.repeat(64));
 });
 
 test('null values in the old index are reported by --check and removed by a rebuild', (t) => {
@@ -266,7 +256,8 @@ for (const [name, overrides] of Object.entries(invalidManifests)) {
 }
 
 const invalidRegistryFields = {
-  'short sha256': { sha256: 'abc' },
+  'empty releases': { releases: [] },
+  'releases that are not an array': { releases: 'x' },
   'lower-case key status': {
     signingKeys: [{ publicKey: 'QUJD', keyId: 'k', validFrom: '2026-01-01', status: 'active' }],
   },
@@ -297,30 +288,275 @@ const badDownloads = [
   `plugins/${ID}/releases//x`,
   'plugins/com.example.other/releases/',
 ];
-for (const downloads of badDownloads) {
-  test(`rejects downloads ${downloads}`, (t) => {
+for (const downloads of [
+  ...badDownloads,
+  `plugins/${ID}/releases/x-1.0.0.jar`,
+  'https://github.com/example/x/releases/download/v1/x.jar',
+]) {
+  test(`drops a hand-set downloads ${downloads}`, (t) => {
     const reg = built(t);
     reg.editEntry((e) => (e.downloads = downloads));
     const before = reg.text();
-    expectStatus(reg.build(), 1);
     expectStatus(reg.check(), 1);
     assert.equal(reg.text(), before);
+    const result = reg.build();
+    expectStatus(result, 0);
+    assert.match(result.output, /hand-set downloads\/sha256 dropped; add the artefact to "releases"/);
+    assert.equal(reg.entries()[0].downloads, `plugins/${ID}/releases/`);
+    expectStatus(reg.check(), 0);
   });
 }
 
-for (const downloads of [`plugins/${ID}/releases/x-1.0.0.jar`, 'https://github.com/example/x/releases/download/v1/x.jar']) {
-  test(`keeps and warns about downloads ${downloads}`, (t) => {
-    const reg = built(t);
-    reg.editEntry((e) => (e.downloads = downloads));
-    for (const result of [reg.build(), reg.check()]) {
-      expectStatus(result, 0);
-      assert.match(result.output, /downloads differs from the default/);
-    }
-    assert.equal(reg.entries()[0].downloads, downloads);
-  });
-}
+test('a hand-set sha256 without releases is dropped', (t) => {
+  const reg = built(t);
+  reg.editEntry((e) => (e.sha256 = 'b'.repeat(64)));
+  expectStatus(reg.check(), 1);
+  const result = reg.build();
+  expectStatus(result, 0);
+  assert.match(result.output, /dropped/);
+  assert.equal('sha256' in reg.entries()[0], false);
+});
 
 test('the default downloads value does not warn', (t) => {
   const reg = built(t);
-  assert.doesNotMatch(reg.check().output, /downloads differs/);
+  assert.doesNotMatch(reg.check().output, /hand-set/);
+});
+
+// --- releases ---
+
+const release = (version, overrides = {}) => ({
+  version,
+  pluginApiVersion: '1.0',
+  url: `https://example.com/dl/x-${version}.jar`,
+  sha256: version.replace(/\D/g, '').padEnd(64, 'a'),
+  size: 1000,
+  permissions: ['fs.read'],
+  ...overrides,
+});
+const releaseManifest = (version, overrides = {}) =>
+  manifest(ID, {
+    version,
+    pluginApiVersion: '1.0',
+    kumlVersionRange: undefined,
+    permissions: ['fs.read'],
+    ...overrides,
+  });
+
+/** A registry whose plugin has these releases in the index (not yet rebuilt). */
+function withReleases(t, releases, content = releaseManifest('1.0.0')) {
+  const reg = built(t, { [ID]: content });
+  reg.editEntry((e) => (e.releases = releases));
+  return reg;
+}
+
+function expectBuildFailure(reg, ...patterns) {
+  const before = reg.text();
+  for (const result of [reg.build(), reg.check()]) {
+    expectStatus(result, 1);
+    for (const pattern of patterns) assert.match(result.output, pattern);
+  }
+  assert.equal(reg.text(), before);
+}
+
+test('releases are sorted and downloads/sha256 come from the newest', (t) => {
+  const reg = withReleases(t, [release('1.9.0'), release('1.10.0'), release('1.2.0')], releaseManifest('1.10.0'));
+  expectStatus(reg.check(), 1);
+  expectStatus(reg.build(), 0);
+  const entry = reg.entries()[0];
+  assert.deepEqual(entry.releases.map((r) => r.version), ['1.10.0', '1.9.0', '1.2.0']);
+  assert.equal(entry.downloads, 'https://example.com/dl/x-1.10.0.jar');
+  assert.equal(entry.sha256, release('1.10.0').sha256);
+  assert.equal('kumlVersionRange' in entry, false);
+  assert.doesNotMatch(reg.text(), /null/);
+  expectStatus(reg.check(), 0);
+});
+
+const releaseFailures = {
+  'newer manifest': [
+    [release('1.0.0')],
+    releaseManifest('1.1.0'),
+    [/"version" differs: kuml-plugin\.json has "1\.1\.0"/, /add release 1\.1\.0 to "releases" in index\.json, or set "version" back to "1\.0\.0"/],
+  ],
+  'older manifest': [
+    [release('1.1.0')],
+    releaseManifest('1.0.0'),
+    [/set "version" in kuml-plugin\.json to "1\.1\.0"/],
+  ],
+  'pre-release listing': [
+    [release('1.0.0')],
+    releaseManifest('1.1.0-rc.1'),
+    [/pre-releases can be listed but not published as a release; set "version" to "1\.0\.0"/],
+  ],
+  'pre-release as release': [[release('1.0.0-rc.1')], releaseManifest('1.0.0'), [/releases\/0\/version .*must match pattern/]],
+  'duplicate version': [[release('1.0.0'), release('1.0.0')], releaseManifest('1.0.0'), [/release 1\.0\.0 is listed twice/]],
+  'range including 0.60.0': [
+    [release('1.0.0', { kumlVersionRange: '>=0.12.0' })],
+    releaseManifest('1.0.0', { kumlVersionRange: '>=0.12.0' }),
+    [/does not exclude kUML 0\.60\.0/, /drop kumlVersionRange .*use a range that starts after 0\.60\.0/],
+  ],
+  'unreadable range': [
+    [release('1.0.0', { kumlVersionRange: '^0.61' })],
+    releaseManifest('1.0.0', { kumlVersionRange: '^0.61' }),
+    [/unknown operator/, /"\[0\.61\.0,1\.0\.0\)"/],
+  ],
+  'missing pluginApiVersion': [
+    [release('1.0.0', { pluginApiVersion: undefined })],
+    releaseManifest('1.0.0'),
+    [/has no pluginApiVersion/, /Adding the field only in this registry does not help/],
+  ],
+  'different pluginApiVersion': [
+    [release('1.0.0', { pluginApiVersion: '1.1' })],
+    releaseManifest('1.0.0'),
+    [/"pluginApiVersion" differs: .*"1\.0".*"1\.1"/, /use the value from the kuml-plugin\.json inside the JAR/],
+  ],
+  'range missing in the release': [
+    [release('1.0.0')],
+    releaseManifest('1.0.0', { kumlVersionRange: '>=0.61.0' }),
+    [/"kumlVersionRange" differs: .*">=0\.61\.0".*\(missing\)/],
+  ],
+  'different permissions': [
+    [release('1.0.0', { permissions: ['network.http', 'fs.read'] })],
+    releaseManifest('1.0.0'),
+    [/"permissions" differs: .*\[fs\.read\].*\[fs\.read, network\.http\]/],
+  ],
+  'IP literal URL': [[release('1.0.0', { url: 'https://127.0.0.1/x.jar' })], releaseManifest('1.0.0'), [/host is an IP address/]],
+  'trailing dot': [[release('1.0.0', { url: 'https://example.com./x.jar' })], releaseManifest('1.0.0'), [/ends with a dot/]],
+  'device name': [[release('1.0.0', { url: 'https://example.com/con.jar' })], releaseManifest('1.0.0'), [/Windows device name/]],
+  'long file name': [
+    [release('1.0.0', { url: `https://example.com/${'a'.repeat(125)}.jar` })],
+    releaseManifest('1.0.0'),
+    [/longer than 128/],
+  ],
+  'query in URL': [[release('1.0.0', { url: 'https://example.com/x.jar?a=1' })], releaseManifest('1.0.0'), [/url/]],
+  'numeric host': [[release('1.0.0', { url: 'https://2130706433/x.jar' })], releaseManifest('1.0.0'), [/normalised form/]],
+};
+for (const [name, [releases, content, patterns]] of Object.entries(releaseFailures)) {
+  test(`build-index rejects releases: ${name}`, (t) => {
+    expectBuildFailure(withReleases(t, releases, content), ...patterns);
+  });
+}
+
+for (const [name, releases] of Object.entries({
+  'null element': [null],
+  'string element': ['x'],
+  'numeric version': [{ version: 1 }],
+  'empty object': [{}],
+})) {
+  test(`build-index reports broken releases without crashing: ${name}`, (t) => {
+    const reg = withReleases(t, releases);
+    const result = reg.build();
+    expectStatus(result, 1);
+    assert.match(result.output, /releases\/0/);
+    assert.doesNotMatch(result.output, /TypeError/);
+  });
+}
+
+test('a pre-release can be listed without a release', (t) => {
+  const reg = built(t, { [ID]: releaseManifest('1.1.0-rc.1') });
+  expectStatus(reg.check(), 0);
+});
+
+test('author workflow: new release of a listed plugin', (t) => {
+  const reg = built(t, { [ID]: releaseManifest('1.0.0') });
+  // Step 2: the manifest first, step 4: the release in index.json, step 5: rebuild.
+  reg.write(ID, releaseManifest('1.1.0'));
+  reg.editEntry((e) => (e.releases = [release('1.1.0')]));
+  expectStatus(reg.build(), 0);
+  expectStatus(reg.check(), 0);
+  // And once more on top of an existing release, appended at the end by hand.
+  reg.write(ID, releaseManifest('1.2.0'));
+  reg.editEntry((e) => e.releases.push(release('1.2.0')));
+  expectStatus(reg.build(), 0);
+  expectStatus(reg.check(), 0);
+  assert.equal(reg.entries()[0].downloads, release('1.2.0').url);
+});
+
+test('author workflow: first release of a new plugin without an index entry', (t) => {
+  const reg = built(t);
+  const id = 'com.example.fresh';
+  reg.write(id, { ...releaseManifest('1.0.0'), id });
+  expectStatus(reg.build(), 0);
+  reg.editEntry((_, index) => (index.plugins.find((p) => p.id === id).releases = [release('1.0.0')]));
+  expectStatus(reg.build(), 0);
+  expectStatus(reg.check(), 0);
+  assert.equal(reg.entries().find((p) => p.id === id).sha256, release('1.0.0').sha256);
+});
+
+test('the committed registry is in sync and a rebuild is byte-identical', (t) => {
+  const repo = fileURLToPath(new URL('../public/plugins', import.meta.url));
+  const root = mkdtempSync(join(tmpdir(), 'kuml-registry-real-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  cpSync(repo, join(root, 'public/plugins'), { recursive: true });
+  const before = readFileSync(join(root, 'public/plugins/index.json'));
+  for (const args of [['--check'], []]) {
+    const result = spawnSync(process.execPath, [script('build-index.mjs'), ...args], { cwd: root, encoding: 'utf-8' });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+  }
+  assert.deepEqual(readFileSync(join(root, 'public/plugins/index.json')), before);
+});
+
+// --- kumlVersionRange rule ---
+
+for (const range of [
+  '>=0.61.0',
+  '>0.60.0',
+  '>=0.61.0, <1.0.0',
+  '<1.0.0, >=0.61.0',
+  '=0.61.0',
+  '>= 0.61.0',
+  '>=00.61.0',
+  '[0.61.0,1.0.0)',
+  '(0.60.0,1.0.0)',
+  '[0.61.0,0.61.0]',
+  '>=0.61.0, <1.0.0-rc.1',
+]) {
+  test(`range accepted: ${range}`, () => assert.equal(releaseRangeProblem(range), null));
+}
+
+for (const range of [
+  '>=0.12.0',
+  '>=0.60.0',
+  '>0.59.9',
+  '<1.0.0',
+  '<=0.60.0-rc.1',
+  '>=0.60.0-rc.1',
+  '[0.60.0,1.0.0)',
+  '>=1-rc.1',
+  '>=0.61-rc.1',
+  '>=1+b',
+  '>=0.61.0-rc.1',
+  '>=0.61',
+  '>=1',
+  '[0.61-rc.1,1.0.0]',
+]) {
+  test(`range includes 0.60.0: ${range}`, () => assert.equal(releaseRangeProblem(range)?.kind, 'includes-0.60.0'));
+}
+
+for (const range of [
+  '',
+  '>=0.61.0,',
+  '>=0.61.0,,<1.0.0',
+  '^0.61',
+  '0.61.0',
+  '>=',
+  '>=9999999999.0.0',
+  '[1.0.0,0.61.0]',
+  '[1.0.0,1.0.0)',
+  '[1.0.0,1.0.0-rc.1]',
+  '[0.61.0,)',
+  '[0.61.0]',
+  '>=0.61.0-01',
+  '>=0.61.0\n',
+  '>=0.61.0 ü',
+  `>=0.61.0${' '.repeat(256)}`,
+  undefined,
+  null,
+]) {
+  test(`range invalid: ${JSON.stringify(range)?.slice(0, 40)}`, () =>
+    assert.equal(releaseRangeProblem(range)?.kind, 'invalid'));
+}
+
+test('a listed plugin without a release may include 0.60.0', (t) => {
+  const reg = built(t, { [ID]: manifest(ID, { kumlVersionRange: '>=0.12.0' }) });
+  expectStatus(reg.check(), 0);
 });

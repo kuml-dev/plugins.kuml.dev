@@ -3,7 +3,8 @@
  * Regenerate public/plugins/index.json from all public/plugins/<id>/kuml-plugin.json files.
  *
  * Manifest fields come from the manifests only. The registry-only fields below exist
- * solely in the index and are carried over from the current index.json. Any error
+ * solely in the index and are carried over from the current index.json. "downloads" and
+ * "sha256" are derived from the newest entry of "releases". Any error
  * (unreadable index or manifest, schema violation) leaves index.json untouched.
  *
  * Usage: node scripts/build-index.mjs [--check]
@@ -11,16 +12,14 @@
  *
  * Data is read relative to the working directory, the schemas relative to this script.
  */
-import Ajv2020 from 'ajv/dist/2020.js';
-import addFormats from 'ajv-formats';
 import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { compareVersions, createIndexValidator, newestReleaseMismatches, releaseProblems } from './lib/releases.mjs';
 
 const REGISTRY_ONLY_FIELDS = [
-  'downloads',
   'signingKeys',
   'signaturePublicKey',
-  'sha256',
+  'releases',
   'downloadCount',
   'rating',
   'ratingCount',
@@ -47,23 +46,10 @@ function fail(message) {
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
-function loadSchema(name) {
-  return JSON.parse(readFileSync(new URL(`../schema/v1/${name}`, import.meta.url), 'utf-8'));
-}
-
-const ajv = new Ajv2020({ allErrors: true, strict: false });
-addFormats(ajv);
-ajv.addSchema(loadSchema('kuml-plugin.schema.json'));
-const validateIndex = ajv.compile(loadSchema('registry-index.schema.json'));
+const indexViolations = createIndexValidator();
 
 function validateAgainstSchema(index, label) {
-  if (validateIndex(index)) return;
-  for (const err of validateIndex.errors ?? []) {
-    const position = /^\/plugins\/(\d+)/.exec(err.instancePath)?.[1];
-    const id = position === undefined ? undefined : index.plugins[Number(position)]?.id;
-    const extra = err.params?.additionalProperty ? ` "${err.params.additionalProperty}"` : '';
-    fail(`${label}: ${err.instancePath || '(root)'}${id ? ` (${id})` : ''} ${err.message}${extra}`);
-  }
+  for (const message of indexViolations(index, label)) fail(message);
 }
 
 /** Current index as { text, index, entries }. Anything unreadable is an error, never an empty index. */
@@ -109,44 +95,62 @@ function stripNulls(value) {
   );
 }
 
+/** Only releases of this shape can be sorted and derived from; anything else is left for the schema. */
+function areUsableReleases(releases) {
+  return (
+    Array.isArray(releases) &&
+    releases.length > 0 &&
+    releases.every((r) => isObject(r) && typeof r.version === 'string' && /^\d+\.\d+\.\d+$/.test(r.version))
+  );
+}
+
 function buildEntry(dirName, manifest, existing) {
   const registryOnly = {};
   for (const field of REGISTRY_ONLY_FIELDS) {
     const value = existing?.[field];
     if (value !== undefined && value !== null) registryOnly[field] = stripNulls(value);
   }
-  if (registryOnly.sha256 !== undefined && existing.version !== manifest.version) {
-    console.warn(
-      `⚠️  ${manifest.id}: version changed (${existing.version} -> ${manifest.version}) but sha256 was kept; ` +
-        'update it in index.json, clients reject a mismatching artefact',
-    );
-  }
-  // The client downloads the artefact from this value and nothing derives it from the manifest.
+
+  // The client downloads the artefact from "downloads"; both values are derived, never taken over.
   const defaultDownloads = `plugins/${dirName}/releases/`;
-  const { downloads = defaultDownloads } = registryOnly;
-  if (typeof downloads === 'string' && downloads !== defaultDownloads) {
-    if (!downloads.startsWith('https://') && !downloads.startsWith(defaultDownloads)) {
-      fail(`${dirName}: downloads ${JSON.stringify(downloads)} is neither below ${defaultDownloads} nor an https URL`);
-    }
-    console.warn(
-      `⚠️  ${dirName}: downloads differs from the default (${JSON.stringify(downloads)}); ` +
-        'the client loads the artefact from there, check it by hand',
-    );
+  let downloads = defaultDownloads;
+  let sha256;
+  let newest;
+  if (areUsableReleases(registryOnly.releases)) {
+    registryOnly.releases = [...registryOnly.releases].sort((a, b) => compareVersions(b.version, a.version));
+    newest = registryOnly.releases[0];
+    downloads = newest.url;
+    sha256 = newest.sha256;
+  } else if (
+    registryOnly.releases === undefined &&
+    existing !== undefined &&
+    (existing.sha256 !== undefined || (existing.downloads !== undefined && existing.downloads !== defaultDownloads))
+  ) {
+    console.warn(`⚠️  ${dirName}: hand-set downloads/sha256 dropped; add the artefact to "releases"`);
   }
-  // JSON.stringify omits undefined values, e.g. a manifest without homepage.
-  return {
+
+  // JSON.stringify omits undefined values, e.g. a manifest without homepage or kumlVersionRange.
+  const entry = {
     id: manifest.id,
     category: manifest.extensions?.[0]?.category,
     name: manifest.name,
     version: manifest.version,
     kumlVersionRange: manifest.kumlVersionRange,
     manifest: `plugins/${dirName}/kuml-plugin.json`,
-    downloads: defaultDownloads,
+    downloads,
+    sha256,
     ...registryOnly,
     licenseSpdx: manifest.licenseSpdx,
     maintainer: manifest.maintainer,
     homepage: manifest.homepage,
   };
+
+  if (newest !== undefined) {
+    for (const { message, fix } of [...releaseProblems(entry), ...newestReleaseMismatches(dirName, manifest, newest)]) {
+      fail(`${dirName}: ${message}\n   Fix: ${fix}`);
+    }
+  }
+  return entry;
 }
 
 function buildIndex() {

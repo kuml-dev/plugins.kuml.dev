@@ -25,20 +25,21 @@ import schema from '../../schema/v1/kuml-plugin.schema.json';
         placeholder="com.example.plugin.myplugin"
         autocomplete="off"
         data-id-pattern={schema.properties.id.pattern}
+        aria-describedby="hint-pluginId error-pluginId"
       />
       <span class="form-error" id="error-pluginId"></span>
-      <span class="form-hint">Reverse-domain format: segments separated by dots, each starting with a lowercase letter; lowercase letters, digits and single hyphens inside a segment.</span>
+      <span class="form-hint" id="hint-pluginId">Reverse-domain format: segments separated by dots, each starting with a lowercase letter; lowercase letters, digits and single hyphens inside a segment.</span>
     </div>
 
     <div class="form-field">
       <label for="name">Display Name <span class="form-required">*</span></label>
-      <input type="text" id="name" name="name" placeholder="My Awesome Plugin" />
+      <input type="text" id="name" name="name" placeholder="My Awesome Plugin" aria-describedby="error-name" />
       <span class="form-error" id="error-name"></span>
     </div>
 
     <div class="form-field">
       <label for="category">Category <span class="form-required">*</span></label>
-      <select id="category" name="category">
+      <select id="category" name="category" aria-describedby="error-category">
         <option value="">— select —</option>
         <option value="theme">Theme</option>
         <option value="renderer">Renderer</option>
@@ -51,32 +52,65 @@ import schema from '../../schema/v1/kuml-plugin.schema.json';
 
     <div class="form-field">
       <label for="version">Version <span class="form-required">*</span></label>
-      <input type="text" id="version" name="version" placeholder="1.0.0" />
+      <input
+        type="text"
+        id="version"
+        name="version"
+        placeholder="1.0.0"
+        data-version-pattern={schema.properties.version.pattern}
+        aria-describedby="hint-version error-version"
+      />
       <span class="form-error" id="error-version"></span>
-      <span class="form-hint">Semantic version, e.g. 1.0.0 or 1.2.3-beta.1</span>
+      <span class="form-hint" id="hint-version">
+        Semantic version, e.g. 1.0.0 or 1.2.3-beta.1. Pre-releases can be listed but not published as a release.
+      </span>
     </div>
 
     <div class="form-field">
-      <label for="kumlVersionRange">kUML Version Range <span class="form-required">*</span></label>
-      <input type="text" id="kumlVersionRange" name="kumlVersionRange" placeholder=">=0.21.0" />
+      <label for="kumlVersionRange">kUML Version Range</label>
+      <input
+        type="text"
+        id="kumlVersionRange"
+        name="kumlVersionRange"
+        placeholder=">=0.61.0"
+        aria-describedby="hint-kumlVersionRange error-kumlVersionRange"
+      />
       <span class="form-error" id="error-kumlVersionRange"></span>
+      <span class="form-hint" id="hint-kumlVersionRange">Optional. For a release it must exclude kUML 0.60.0.</span>
+    </div>
+
+    <div class="form-field">
+      <label for="pluginApiVersion">Plugin API version</label>
+      <input
+        type="text"
+        id="pluginApiVersion"
+        name="pluginApiVersion"
+        placeholder="1.0"
+        data-api-pattern={schema.properties.pluginApiVersion.pattern}
+        aria-describedby="hint-pluginApiVersion error-pluginApiVersion"
+      />
+      <span class="form-error" id="error-pluginApiVersion"></span>
+      <span class="form-hint" id="hint-pluginApiVersion">
+        Optional for listing, required for a release: the kuml-plugin.json inside the JAR must declare it. Plugin
+        API 1.0 will ship with the first kUML release after 0.60.0; kuml plugin init in 0.60.0 does not write the field.
+      </span>
     </div>
 
     <div class="form-field">
       <label for="repoUrl">Repository URL <span class="form-required">*</span></label>
-      <input type="url" id="repoUrl" name="repoUrl" placeholder="https://github.com/you/your-plugin" />
+      <input type="url" id="repoUrl" name="repoUrl" placeholder="https://github.com/you/your-plugin" aria-describedby="error-repoUrl" />
       <span class="form-error" id="error-repoUrl"></span>
     </div>
 
     <div class="form-field">
       <label for="homepage">Homepage URL</label>
-      <input type="url" id="homepage" name="homepage" placeholder="https://myplugin.example.com" />
+      <input type="url" id="homepage" name="homepage" placeholder="https://myplugin.example.com" aria-describedby="error-homepage" />
       <span class="form-error" id="error-homepage"></span>
     </div>
 
     <div class="form-field">
       <label for="license">License <span class="form-required">*</span></label>
-      <select id="license" name="license">
+      <select id="license" name="license" aria-describedby="error-license">
         <option value="">— select —</option>
         <option value="Apache-2.0">Apache-2.0</option>
         <option value="MIT">MIT</option>
@@ -89,7 +123,7 @@ import schema from '../../schema/v1/kuml-plugin.schema.json';
 
     <div class="form-field">
       <label for="maintainer">Maintainer <span class="form-required">*</span></label>
-      <input type="text" id="maintainer" name="maintainer" placeholder="Your Name or GitHub username" />
+      <input type="text" id="maintainer" name="maintainer" placeholder="Your Name or GitHub username" aria-describedby="error-maintainer" />
       <span class="form-error" id="error-maintainer"></span>
     </div>
 
@@ -101,9 +135,10 @@ import schema from '../../schema/v1/kuml-plugin.schema.json';
         maxlength="300"
         rows="4"
         placeholder="Describe what your plugin does (max 300 characters)."
+        aria-describedby="hint-description error-description"
       ></textarea>
       <span class="form-error" id="error-description"></span>
-      <span class="form-hint form-char-count" id="char-count">0 / 300</span>
+      <span class="form-hint form-char-count" id="hint-description">0 / 300</span>
     </div>
 
     <button type="submit" class="submit-btn">Open GitHub Issue →</button>
@@ -118,107 +153,47 @@ import schema from '../../schema/v1/kuml-plugin.schema.json';
 </Layout>
 
 <script>
+  import { buildIssueBody, validateSubmission } from '../lib/submission.mjs';
+
   // Submissions belong to the registry repository, not to the kUML core repository.
   const OWNER_REPO = 'kuml-dev/plugins.kuml.dev';
 
   const form = document.getElementById('submit-form') as HTMLFormElement;
   const confirmation = document.getElementById('submit-confirmation') as HTMLElement;
   const fallbackP = document.getElementById('submit-confirmation-fallback') as HTMLElement;
-  const charCount = document.getElementById('char-count') as HTMLElement;
+  const charCount = document.getElementById('hint-description') as HTMLElement;
   const descTextarea = document.getElementById('description') as HTMLTextAreaElement;
 
   descTextarea.addEventListener('input', () => {
     charCount.textContent = `${descTextarea.value.length} / 300`;
   });
 
+  const control = (id: string) => document.getElementById(id) as HTMLInputElement;
+  const patterns = {
+    id: control('pluginId').dataset.idPattern!,
+    version: control('version').dataset.versionPattern!,
+    pluginApiVersion: control('pluginApiVersion').dataset.apiPattern!,
+  };
+
   function showError(id: string, msg: string) {
     const el = document.getElementById(`error-${id}`);
     if (el) el.textContent = msg;
+    control(id).setAttribute('aria-invalid', 'true');
   }
 
   function clearErrors() {
     document.querySelectorAll<HTMLElement>('.form-error').forEach((el) => {
       el.textContent = '';
     });
+    form.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
   }
 
   function validate(fields: Record<string, string>): boolean {
-    let ok = true;
-
-    const idInput = document.getElementById('pluginId') as HTMLInputElement;
-    const pluginIdRe = new RegExp(idInput.dataset.idPattern!);
-    if (!fields.pluginId) {
-      showError('pluginId', 'Plugin ID is required.');
-      ok = false;
-    } else if (!pluginIdRe.test(fields.pluginId)) {
-      showError('pluginId', 'Use segments separated by dots, each starting with a lowercase letter; only lowercase letters, digits and single hyphens inside a segment.');
-      ok = false;
-    }
-
-    if (!fields.name.trim()) {
-      showError('name', 'Display name is required.');
-      ok = false;
-    }
-
-    if (!fields.category) {
-      showError('category', 'Please select a category.');
-      ok = false;
-    }
-
-    const semverRe = /^\d+\.\d+\.\d+(?:[-+].+)?$/;
-    if (!fields.version) {
-      showError('version', 'Version is required.');
-      ok = false;
-    } else if (!semverRe.test(fields.version)) {
-      showError('version', 'Must be a valid semantic version, e.g. 1.0.0');
-      ok = false;
-    }
-
-    if (!fields.kumlVersionRange.trim()) {
-      showError('kumlVersionRange', 'kUML version range is required, e.g. >=0.21.0');
-      ok = false;
-    }
-
-    if (!fields.repoUrl) {
-      showError('repoUrl', 'Repository URL is required.');
-      ok = false;
-    } else {
-      try {
-        new URL(fields.repoUrl);
-      } catch {
-        showError('repoUrl', 'Must be a valid URL.');
-        ok = false;
-      }
-    }
-
-    if (fields.homepage) {
-      try {
-        new URL(fields.homepage);
-      } catch {
-        showError('homepage', 'Must be a valid URL.');
-        ok = false;
-      }
-    }
-
-    if (!fields.license) {
-      showError('license', 'Please select a license.');
-      ok = false;
-    }
-
-    if (!fields.maintainer.trim()) {
-      showError('maintainer', 'Maintainer is required.');
-      ok = false;
-    }
-
-    if (!fields.description.trim()) {
-      showError('description', 'Description is required.');
-      ok = false;
-    } else if (fields.description.length > 300) {
-      showError('description', 'Description must be 300 characters or fewer.');
-      ok = false;
-    }
-
-    return ok;
+    const errors = validateSubmission(fields, patterns);
+    for (const [id, msg] of Object.entries(errors)) showError(id, msg as string);
+    // First invalid control in document order.
+    form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    return Object.keys(errors).length === 0;
   }
 
   form.addEventListener('submit', (e) => {
@@ -232,6 +207,7 @@ import schema from '../../schema/v1/kuml-plugin.schema.json';
       category: (data.get('category') as string ?? '').trim(),
       version: (data.get('version') as string ?? '').trim(),
       kumlVersionRange: (data.get('kumlVersionRange') as string ?? '').trim(),
+      pluginApiVersion: (data.get('pluginApiVersion') as string ?? '').trim(),
       repoUrl: (data.get('repoUrl') as string ?? '').trim(),
       homepage: (data.get('homepage') as string ?? '').trim(),
       license: (data.get('license') as string ?? '').trim(),
@@ -241,32 +217,7 @@ import schema from '../../schema/v1/kuml-plugin.schema.json';
 
     if (!validate(fields)) return;
 
-    const body = [
-      `## Plugin Submission`,
-      ``,
-      `- **Plugin ID:** \`${fields.pluginId}\``,
-      `- **Name:** ${fields.name}`,
-      `- **Category:** ${fields.category}`,
-      `- **Version:** ${fields.version}`,
-      `- **kUML Version Range:** ${fields.kumlVersionRange}`,
-      `- **Repository:** ${fields.repoUrl}`,
-      fields.homepage ? `- **Homepage:** ${fields.homepage}` : null,
-      `- **License:** ${fields.license}`,
-      `- **Maintainer:** ${fields.maintainer}`,
-      ``,
-      `### Description`,
-      ``,
-      fields.description,
-      ``,
-      `## Reviewer Checklist`,
-      ``,
-      `- [ ] Manifest schema valid`,
-      `- [ ] Permissions reviewed`,
-      `- [ ] Signature / public key provided`,
-      `- [ ] Registry checks pass in CI (manifest schema, permissions, index in sync; submitted JARs are never executed)`,
-    ]
-      .filter((line) => line !== null)
-      .join('\n');
+    const body = buildIssueBody(fields);
 
     const title = `Plugin Submission: ${fields.name}`;
     const issueUrl =

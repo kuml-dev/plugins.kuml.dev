@@ -27,14 +27,24 @@ body:
     id: version
     attributes:
       label: Version
+      description: "Semantic version, e.g. 1.0.0 or 1.2.3-beta.1. Pre-releases can be listed but not published as a release."
     validations:
       required: true
   - type: input
     id: kuml-version-range
     attributes:
       label: kUML version range
+      description: "Optional. For a release it must exclude kUML 0.60.0."
     validations:
-      required: true
+      required: false
+  - type: input
+    id: plugin-api-version
+    attributes:
+      label: Plugin API version
+      description: "Optional for listing, required for a release: the kuml-plugin.json inside the JAR must declare it. Plugin API 1.0 will ship with the first kUML release after 0.60.0; kuml plugin init in 0.60.0 does not write the field."
+      placeholder: "1.0"
+    validations:
+      required: false
   - type: input
     id: repository
     attributes:

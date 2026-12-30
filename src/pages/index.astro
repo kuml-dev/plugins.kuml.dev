@@ -2,7 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import { getDescription } from '../lib/descriptions';
 
-import { plugins } from '../lib/registry';
+import { plugins, latestRelease } from '../lib/registry';
 ---
 
 <Layout
@@ -46,14 +46,19 @@ import { plugins } from '../lib/registry';
         <p class="plugin-card__desc">{getDescription(plugin.id)}</p>
         <div class="plugin-card__meta">
           <span>v{plugin.version}</span>
-          <span>kUML {plugin.kumlVersionRange}</span>
+          {plugin.kumlVersionRange && <span>kUML {plugin.kumlVersionRange}</span>}
+          {latestRelease(plugin) && <span>Plugin API {latestRelease(plugin).pluginApiVersion}</span>}
           <span>by {plugin.maintainer}</span>
           <span>{plugin.licenseSpdx}</span>
         </div>
-        <div class="plugin-card__install">
-          <span class="prompt">$</span>
-          <span>kuml plugin install {plugin.id}</span>
-        </div>
+        {latestRelease(plugin) ? (
+          <p class="plugin-card__status">
+            Release v{latestRelease(plugin).version} available: download the JAR and install it locally.
+            Requires a kUML version after 0.60.0.
+          </p>
+        ) : (
+          <p class="plugin-card__status">Not installable from the registry: no release published.</p>
+        )}
         <div class="plugin-card__links">
           <a href={`/${plugin.manifest}`} target="_blank" rel="noopener">View Manifest</a>
           {plugin.homepage && (
